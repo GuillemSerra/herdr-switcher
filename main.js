@@ -2,12 +2,14 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { agents, spaces, terminals, run, theme, props, closeOverlay, checking, nextCommand, appHome, readTextFile, watchFolder } from "herdr";
 import { rank } from "./match.js";
-import { parseBadges, badgeFor, badgeTip, SETTINGS, FOLDER } from "./badges.js";
+import { parseBadges, badgeFor, badgeTip, badgeColor, SETTINGS, FOLDER } from "./badges.js";
 
 const ROW_H = 32;
 const MAX_ROWS = 10;
 const KEYS = { up: "up", "ctrl-p": "up", down: "down", "ctrl-n": "down", escape: "close" };
 const RECENT = 30;
+// The last settings that a view loaded. A new view starts with them, so its first render shows the badges.
+let loaded = null;
 function recent() {
   return JSON.parse(localStorage.getItem("recent") ?? "[]");
 }
@@ -72,7 +74,7 @@ export default class Switcher extends View {
     this.query = "";
     this.sel = null;
     this.scroll = ScrollHandle.new();
-    this.badges = null;
+    this.badges = loaded;
     const rows = rowsNow(this.badges);
     this.here = (rows.find((r) => r.here && r.focused) ?? rows.find((r) => r.here))?.key;
     this.recent = recent();
@@ -91,10 +93,11 @@ export default class Switcher extends View {
     cx.spawn(async (cx) => {
       for (;;) {
         try {
-          this.badges = parseBadges(await readTextFile(`${appHome()}/${SETTINGS}`));
+          loaded = parseBadges(await readTextFile(`${appHome()}/${SETTINGS}`));
         } catch {
-          this.badges = null;
+          loaded = null;
         }
+        this.badges = loaded;
         cx.notify();
         if (checking()) return;
         try {
@@ -154,7 +157,7 @@ export default class Switcher extends View {
   }
 
   badge(t, b, id) {
-    const color = t[b.color] ?? t.dim;
+    const color = badgeColor(t, b.color);
     const icon = Boolean(b.icon);
     return h_flex().id(id).flex_none().h(18).px(6).gap(3).rounded(5).bg(color + "26").items_center()
       .tooltip(badgeTip(b))

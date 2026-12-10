@@ -19,10 +19,10 @@ function terminal(address, value) {
   return { address, labels: value ? { [LABEL]: value } : {}, created_ms: Date.now() - 5 * 60000 };
 }
 
-async function render(text) {
+function open(text, colors = theme) {
   const values = { a1: "build", a2: "unknown-state", a3: null };
   globalThis.HERDR = {
-    theme,
+    theme: colors,
     settings: text,
     agents: Object.keys(values).map((address, i) => ({ address, tab: `tab${i}`, status: "idle", focused: i === 0 })),
     terminals: Object.entries(values).map(([address, value]) => terminal(address, value)),
@@ -35,7 +35,12 @@ async function render(text) {
   const pending = [];
   const view = new Switcher();
   view.init({}, { focus_handle: () => ({}), timer: { after() {} }, spawn: (fn) => pending.push(fn({ notify() {}, sleep: async () => {} })) });
-  await Promise.all(pending);
+  return { view, loaded: Promise.all(pending) };
+}
+
+async function render(text, colors) {
+  const { view, loaded } = open(text, colors);
+  await loaded;
   return view.render({ notify() {} }).__node;
 }
 
@@ -80,4 +85,17 @@ test("a row with no label and a tab row show no badge", async () => {
 test("without the agent-badges settings no row shows a badge", async () => {
   assert.equal(badges(await render(null)).size, 0);
   assert.equal(badges(await render("not json")).size, 0);
+});
+
+test("a color of the theme with alpha gives a badge in dim, not a crash", async () => {
+  const text = JSON.stringify({ label: LABEL, states: { build: { color: "border", icon: "git-branch" } } });
+  const shown = badges(await render(text, { ...theme, border: "#ffffff18" }));
+  assert.equal(shown.get("a:a1").color, theme.dim);
+});
+
+test("a new view shows the badges in its first render", async () => {
+  await render(settings);
+  const { view, loaded } = open(settings);
+  assert.equal(badges(view.render({ notify() {} }).__node).get("a:a1").text, "build");
+  await loaded;
 });
