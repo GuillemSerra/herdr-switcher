@@ -75,7 +75,7 @@ To update, pull this repo and run `./install.sh` again. To remove, delete `~/.co
 
 Press <kbd>⌘</kbd> <kbd>K</kbd> and type part of a name. The query matches the space name, the tab name and the pane name. Case does not matter. `sa142` finds `shop-api-142`.
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/match.png"><img alt="The query web 142 finds the row of the space web-store and the tab SHOP-142. Each matched letter shows in the accent color." src="docs/media/match.gif" width="760"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/match.png"><img alt="The query sa 142 finds the 2 rows of the space shop-api and the tab SHOP-142. The query 142 sa finds the same 2 rows. Each matched letter shows in the accent color." src="docs/media/match.gif" width="760"></picture></p>
 
 ## Go back
 
@@ -87,7 +87,7 @@ With an empty query, the popup selects the previous session: the most recent row
 
 Each row shows the status of its agent and the age of its terminal. With [herdr-agent-badges](https://github.com/GuillemSerra/herdr-agent-badges) installed, a row also shows the badge of its state. A change of the settings shows at once, with no reload.
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/badges.png"><img alt="Five rows. Each row shows a status glyph, the name, a state badge such as doing or review, and the age." src="docs/media/badges.gif" width="760"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/badges.png"><img alt="Seven rows. Each row shows a status glyph, the name, a state badge such as build or review, and the age. When a label changes, the badge of its row changes at once." src="docs/media/badges.gif" width="760"></picture></p>
 
 ## Keys
 
@@ -124,4 +124,4 @@ This mod runs no program and reaches no network. [SECURITY.md](SECURITY.md) list
 
 To run the tests or make the images again, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-<sub>The images come from `scripts/demo/`, with fictional data.</sub>
+<sub>Draw the images again with `uv run --no-project --with fonttools python3 scripts/demo/render.py`, then `scripts/demo/brand.py`. They use a demo Herdr window with fictional data.</sub>
