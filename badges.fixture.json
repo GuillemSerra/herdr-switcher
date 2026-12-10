@@ -1,0 +1,10 @@
+{
+  "label": "agent.status",
+  "states": {
+    "plan": { "text": "plan", "icon": "square-pen", "color": "muted", "hint": "The agent reads the task and writes a plan." },
+    "build": { "text": "build", "icon": "git-branch", "color": "working", "hint": "The agent writes the change." },
+    "blocked": { "text": "blocked", "icon": "hand", "color": "blocked", "hint": "The agent needs you: a yes, a login, or a decision." },
+    "review": { "text": "review", "icon": "git-compare", "color": "done", "hint": "The change waits for a review." },
+    "done": { "text": "done", "icon": "circle-check", "color": "ansi2", "hint": "The work is finished." }
+  }
+}
