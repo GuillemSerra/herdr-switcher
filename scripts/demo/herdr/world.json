@@ -1,0 +1,118 @@
+{
+  "spaces": [
+    {
+      "name": "shop-api",
+      "tabs": [
+        {
+          "name": "SHOP-142 refunds",
+          "agents": [
+            {
+              "name": "refunds",
+              "title": "SHOP-142 refund webhook",
+              "state": "working",
+              "labels": {
+                "agent.status": "build"
+              },
+              "lines": [
+                "Task: send a refund webhook when an order is refunded.",
+                "Read src/orders/refund.ts and the webhook queue."
+              ]
+            },
+            {
+              "name": "refund-tests",
+              "title": "SHOP-142 refund tests",
+              "state": "idle",
+              "labels": {
+                "agent.status": "review"
+              },
+              "lines": [
+                "Task: add the tests for the refund webhook."
+              ]
+            }
+          ]
+        },
+        {
+          "name": "SHOP-143 rate limit",
+          "agents": [
+            {
+              "name": "rate-limit",
+              "title": "SHOP-143 rate limit",
+              "state": "blocked",
+              "labels": {
+                "agent.status": "blocked"
+              },
+              "lines": [
+                "Task: limit the public API to 100 calls a minute.",
+                "Question: may I change the gateway config?"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "web-store",
+      "tabs": [
+        {
+          "name": "SHOP-144 cart drawer",
+          "agents": [
+            {
+              "name": "cart",
+              "title": "SHOP-144 cart drawer",
+              "state": "done",
+              "labels": {
+                "agent.status": "done"
+              },
+              "lines": [
+                "Task: open the cart in a side drawer."
+              ]
+            },
+            {
+              "name": "checkout",
+              "title": "SHOP-145 checkout copy",
+              "state": "working",
+              "labels": {
+                "agent.status": "plan"
+              },
+              "lines": [
+                "Task: rewrite the checkout error messages."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop-infra",
+      "tabs": [
+        {
+          "name": "SHOP-90 cache",
+          "agents": [
+            {
+              "name": "cache",
+              "title": "SHOP-90 cache warmup",
+              "state": "working",
+              "labels": {
+                "agent.status": "build"
+              },
+              "lines": [
+                "Task: warm the product cache after each deploy."
+              ]
+            },
+            {
+              "name": "backups",
+              "title": "SHOP-146 nightly backups",
+              "state": "idle",
+              "labels": {
+                "agent.status": "triage"
+              },
+              "lines": [
+                "Task: check the nightly database backups."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

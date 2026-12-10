@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Stops the demo window and the demo core of HERDR_DEMO, and deletes its
+# folder. It stops nothing else: the window by the pid that listens on the
+# demo home's socket, the core only after demo_core_guard proves that the
+# core that answers is the demo core. --keep keeps the folder.
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+
+[ -f "$DEMO_ROOT/.herdr-demo" ] || { echo "no demo at $DEMO_ROOT" >&2; exit 3; }
+
+pid="$(demo_app_pid)"
+if [ -n "$pid" ]; then
+  herdr-app do app.quit >/dev/null 2>&1 || true
+  for _ in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  if kill -0 "$pid" 2>/dev/null; then kill "$pid"; fi
+  echo "window $pid: stopped"
+fi
+
+if [ -S "$DEMO_CORE_DIR/$HC_SESSION.sock" ] && core="$(demo_core_guard)"; then
+  for t in $(hc ls --json | python3 -c 'import json,sys
+for t in json.load(sys.stdin)["terminals"]: print(t["address"])'); do
+    hc kill "$t" >/dev/null 2>&1 || true
+  done
+  hc server stop >/dev/null
+  echo "core $core ($HC_SESSION): stopped"
+fi
+
+if [ "${1:-}" != "--keep" ]; then
+  rm -rf "$DEMO_ROOT"
+  echo "folder $DEMO_ROOT: deleted"
+fi

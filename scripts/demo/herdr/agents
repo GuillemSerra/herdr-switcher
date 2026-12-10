@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Fictional agents in the demo core. Each one is a fake-agent terminal with
+# the labels herdr.space and herdr.tab, so the demo window shows it.
+#
+#   agents start [world.json]     start the agents of a world (default: world.json)
+#   agents state <name> <state>   idle | working | blocked | done | error
+#   agents ls                     the demo core's terminals
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  start)
+    world="${1:-$DEMO_DIR/world.json}"
+    demo_core_guard >/dev/null
+    mkdir -p "$DEMO_AGENTS"
+    window="$(demo_app_pid)"
+    python3 - "$world" <<'PY' |
+import json, sys
+world = json.load(open(sys.argv[1]))
+for space in world["spaces"]:
+    for t, tab in enumerate(space["tabs"], 1):
+        for agent in tab["agents"]:
+            row = [space["name"], f"sp-{space['name']}", f"tb-{space['name']}-{t}", tab["name"],
+                   agent["name"], agent["title"], agent["state"],
+                   json.dumps(agent.get("labels", {})), json.dumps(agent.get("lines", []))]
+            print("\t".join(row))
+PY
+    while IFS=$'\t' read -r space sid tid tabname name title state labels lines; do
+      if [ "$(hc get "$name" --json 2>/dev/null | json_field state)" = "live" ]; then
+        echo "$name: live already"
+        continue
+      fi
+      mkdir -p "$DEMO_WORLD/$space"
+      echo "$state" >"$DEMO_AGENTS/$name.state"
+      label_args=(--label "herdr.space=$sid" --label "herdr.tab=$tid")
+      while IFS= read -r kv; do label_args+=(--label "$kv"); done < <(python3 -c 'import json,sys
+for k,v in json.loads(sys.argv[1]).items(): print(f"{k}={v}")' "$labels")
+      line_args=()
+      while IFS= read -r l; do line_args+=(--line "$l"); done < <(python3 -c 'import json,sys
+for l in json.loads(sys.argv[1]): print(l)' "$lines")
+      hc run --bg --no-notify --name "$name" --cwd "$DEMO_WORLD/$space" "${label_args[@]}" -- \
+        python3 "$DEMO_DIR/fake-agent" --title "$title" --state-file "$DEMO_AGENTS/$name.state" \
+        ${line_args[@]+"${line_args[@]}"} >/dev/null
+      echo "$name: started in $space / $tabname"
+    done
+    [ -n "$window" ] || exit 0
+    # The window can name a tab only after it shows the tab. Wait for every
+    # tab (5 s at most), name them all, then select the second space and the
+    # first: a hidden window shows "Loading..." under Spaces until the
+    # selected space changes (a select of the space in view does not do it).
+    tabs="$(python3 -c 'import json, sys
+for space in json.load(open(sys.argv[1]))["spaces"]:
+    for t, tab in enumerate(space["tabs"], 1):
+        print("tb-%s-%d\t%s" % (space["name"], t, tab["name"]))' "$world")"
+    for _ in $(seq 50); do
+      shown="$(herdr-app ls 2>/dev/null || true)"
+      missing=0
+      while IFS=$'\t' read -r tid _; do
+        case "$shown" in *"\"$tid\""*) ;; *) missing=1 ;; esac
+      done <<<"$tabs"
+      [ "$missing" = 0 ] && break
+      sleep 0.1
+    done
+    while IFS=$'\t' read -r tid tabname; do
+      herdr-app do tab.rename --id "$tid" --name "$tabname" >/dev/null || echo "tab $tid: not named" >&2
+    done <<<"$tabs"
+    herdr-app do space.select --index 2 >/dev/null 2>&1 || true
+    herdr-app do space.select --index 1 >/dev/null
+    ;;
+  state)
+    name="${1:?agent name}"
+    state="${2:?state}"
+    case "$state" in idle | working | blocked | done | error) ;; *) echo "unknown state: $state" >&2; exit 2 ;; esac
+    [ -f "$DEMO_AGENTS/$name.state" ] || { echo "no demo agent: $name" >&2; exit 3; }
+    echo "$state" >"$DEMO_AGENTS/$name.state"
+    ;;
+  ls)
+    demo_core_guard >/dev/null
+    hc ls
+    ;;
+  *)
+    sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+    exit 2
+    ;;
+esac

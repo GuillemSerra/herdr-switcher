@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Saves the current frame of the demo window as a PNG. The window may be
+# hidden or covered: herdr-app shot reads the app's own frame.
+#
+#   shot OUT.png                       the whole window
+#   shot OUT.png --crop sidebar        the left sidebar (spaces and agents)
+#   shot OUT.png --crop X,Y,W,H        a box in window points
+#   shot OUT.png ... --width 760       scale the result to 760 px wide
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+
+out="${1:?usage: shot OUT.png [--crop sidebar|X,Y,W,H] [--width PX]}"
+shift
+crop=""
+width=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --crop) crop="$2"; shift 2 ;;
+    --width) width="$2"; shift 2 ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+[ -n "$(demo_app_pid)" ] || { echo "no demo window runs: run up first" >&2; exit 3; }
+
+raw="$DEMO_ROOT/shot-raw.png"
+herdr-app shot "$raw" >/dev/null
+if [ -z "$crop" ] && [ -z "$width" ]; then
+  mv "$raw" "$out"
+  echo "$out"
+  exit 0
+fi
+
+px_w="$(sips -g pixelWidth "$raw" | awk '/pixelWidth/ {print $2}')"
+px_h="$(sips -g pixelHeight "$raw" | awk '/pixelHeight/ {print $2}')"
+# Points to pixels: the window's backing scale (2 on a Retina display).
+pt_w="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bounds"][2])' "$HERDR_APP_HOME/window.json")"
+scale="$(python3 -c "import sys; w=float(sys.argv[2] or 0); print(round(int(sys.argv[1])/w, 3) if w else 2)" "$px_w" "$pt_w")"
+
+case "$crop" in
+  "") box="0,0,$px_w,$px_h" ;;
+  sidebar)
+    sw="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("sidebar.width", 268))' "$HERDR_APP_HOME/shared.json")"
+    box="$(python3 -c "print(','.join(str(round(v)) for v in (0, 0, $sw * $scale, $px_h)))")"
+    ;;
+  *,*,*,*) box="$(python3 -c "print(','.join(str(round(float(v) * $scale)) for v in '$crop'.split(',')))")" ;;
+  *) echo "--crop takes sidebar or X,Y,W,H" >&2; exit 2 ;;
+esac
+IFS=, read -r x y w h <<<"$box"
+filter="crop=$w:$h:$x:$y"
+[ -n "$width" ] && filter="$filter,scale=$width:-1:flags=lanczos"
+ffmpeg -loglevel error -y -i "$raw" -vf "$filter" "$out"
+rm -f "$raw"
+echo "$out"

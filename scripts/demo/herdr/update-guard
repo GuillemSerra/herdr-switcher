@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Refuses (exit 8) when a Herdr update can install itself through a demo
+# launch. The demo window runs the same Herdr.app as your own Herdr, and a
+# launch of the bundle installs an update that your Herdr has staged.
+# up runs this before it starts anything; you can run it alone.
+#
+# It reads 2 signals, both before any launch:
+#   1. The Herdr.app on disk is not the released app: `herdr-app --version`
+#      differs from "version" in $HERDR_RELEASES_URL/app/latest.json (the
+#      feed that Herdr reads, default https://releases.herdr.dev). Your Herdr
+#      (updates "auto") then downloads and stages the release. When the feed
+#      does not answer, the guard refuses.
+#   2. A staged copy waits beside the bundle: Herdr.app.* or .Herdr* in its
+#      folder.
+set -euo pipefail
+
+feed="${HERDR_RELEASES_URL:-https://releases.herdr.dev}"
+app_bin="$(realpath "$(command -v herdr-app)")"
+app_bundle="${app_bin%/Contents/MacOS/*}"
+[ -d "$app_bundle" ] || { echo "update guard: cannot find Herdr.app from herdr-app" >&2; exit 3; }
+
+on_disk="$("$app_bin" --version | awk '{print $NF}')"
+released="$(curl -fsS --max-time 10 -A herdr-demo "$feed/app/latest.json" 2>/dev/null |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])' 2>/dev/null || true)"
+staged="$(ls -A "$(dirname "$app_bundle")" | rg -i '^\.?herdr\.app.+|^\.herdr' | tr '\n' ' ' || true)"
+
+refuse() {
+  echo "update guard: REFUSED: $1" >&2
+  echo "${2:-Restart your own Herdr to install the update, then run up again.}" >&2
+  exit 8
+}
+[ -n "$released" ] || refuse "no released version from $feed/app/latest.json" \
+  "Check the network, or set HERDR_RELEASES_URL to a feed that answers."
+[ "$on_disk" = "$released" ] || refuse "$app_bundle is $on_disk, the released app is $released"
+[ -z "$staged" ] || refuse "a staged copy waits beside $app_bundle: $staged"
+echo "update guard: $app_bundle is $on_disk, the released app is $released, no staged copy beside it"

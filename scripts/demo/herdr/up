@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# Starts the demo core and the demo window of HERDR_DEMO, apart from your
+# own Herdr: its own home, its own core session, fictional data only.
+#
+#   up [--layout FILE.json] [MOD_FOLDER | REPO_WITH_install.sh ...]
+#
+# Before the window opens, up waits until nobody has touched the keyboard or
+# the pointer for HERDR_DEMO_IDLE seconds (default 20). It records the front
+# app, and gives it the focus back as soon as the window has drawn its first
+# frame. It stops when it sees input during the open.
+#
+# HERDR_DEMO_SIZE   window size in points (default 1280x800)
+# HERDR_DEMO_WAIT   seconds to wait for the idle time (default 600)
+# HERDR_DEMO_SHOW=1 keep the demo window shown. By default up hides it.
+#
+# Launch lock: up holds $HERDR_DEMO_ROOT/.up.lock (default /tmp/herdr-demo/.up.lock)
+# from the idle wait to the end of the focus check, so 2 demos never open a
+# window at the same moment. It waits for the lock, and takes over a lock
+# whose owner has died.
+#
+# Exit 4 no idle time, 5 no frame, 6 focus not back, 7 input during the
+# open, 8 a Herdr update can wait (see update-guard), 9 the Herdr install
+# changed during the launch.
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+
+layout=""
+mods=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --layout) layout="$2"; shift 2 ;;
+    -h | --help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) mods+=("$1"); shift ;;
+  esac
+done
+
+idle_s() { ioreg -c IOHIDSystem | awk '/HIDIdleTime/ && !n++ {print int($NF / 1000000000)}'; }
+front_pid() { lsappinfo info -only pid "$(lsappinfo front)" | sed -n 's/.*pid = \([0-9]*\).*/\1/p'; }
+front_name() { lsappinfo info -only name "$(lsappinfo front)" | sed -n 's/^"\(.*\)" ASN.*/\1/p'; }
+
+if pid="$(demo_app_pid)" && [ -n "$pid" ]; then
+  echo "demo window $pid runs already (HERDR_DEMO=$DEMO_NAME)"
+  exit 0
+fi
+
+app_bin="$(realpath "$(command -v herdr-app)")"
+app_bundle="${app_bin%/Contents/MacOS/*}"
+[ -d "$app_bundle" ] || { echo "cannot find Herdr.app from herdr-app" >&2; exit 3; }
+
+# The demo window runs the same Herdr.app and herdr-core install as your own
+# Herdr. A launch of the bundle installs an app update that your Herdr has
+# staged (app and core both changed in one launch).
+# So: refuse while an update can wait (update-guard), launch with in-app
+# updates off, and compare the install before and after the launch.
+"$DEMO_DIR/update-guard"
+core_app="$HOME/.local/share/herdr-core/active/Herdr Core.app"
+install_print() {
+  printf 'app %s (inode %s), core %s (inode %s), core versions: %s\n' \
+    "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app_bundle/Contents/Info.plist" 2>/dev/null)" \
+    "$(stat -f %i "$app_bundle")" \
+    "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$core_app/Contents/Info.plist" 2>/dev/null || echo none)" \
+    "$(stat -f %i "$core_app" 2>/dev/null || echo none)" \
+    "$(ls "$HOME/.local/share/herdr-core/versions" 2>/dev/null | tr '\n' ' ')"
+}
+
+# 1. The demo home. Seeded once: dracula, no sounds, no welcome, grouped agents.
+if [ ! -f "$DEMO_ROOT/.herdr-demo" ]; then
+  mkdir -p "$HERDR_APP_HOME/themes" "$HERDR_APP_HOME/mods" "$HERDR_APP_HOME/layouts" "$DEMO_AGENTS" "$DEMO_WORLD"
+  touch "$DEMO_ROOT/.herdr-demo"
+  cp "$DEMO_DIR/home/dracula.json" "$HERDR_APP_HOME/themes/dracula.json"
+  size="${HERDR_DEMO_SIZE:-1280x800}"
+  cat >"$HERDR_APP_HOME/settings.json" <<JSON
+{ "zoom": 1.0, "theme": "dracula", "sounds": { "enabled": false }, "minimum_contrast": 1.0 }
+JSON
+  cat >"$HERDR_APP_HOME/window.json" <<JSON
+{ "state": "windowed", "bounds": [80.0, 80.0, ${size%x*}.0, ${size#*x}.0] }
+JSON
+  cat >"$HERDR_APP_HOME/shared.json" <<JSON
+{ "layout": "main", "frame.welcomed": "finished", "agents.sort": "grouped",
+  "sidebar.width": 268, "sidebar.collapsed": false, "workspace.panels": [] }
+JSON
+  cat >"$HERDR_APP_HOME/update-notes.json" <<JSON
+{ "last_run": "$(herdr-app --version | awk '{print $2}')", "presented": [] }
+JSON
+fi
+python3 - "$HERDR_APP_HOME/settings.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+settings = json.load(open(path))
+settings["updates"] = "off"
+json.dump(settings, open(path, "w"), indent=2)
+PY
+
+# 2. Mods and layout. A folder with install.sh installs itself; any other
+#    folder is copied to mods/<folder name>.
+for mod in ${mods[@]+"${mods[@]}"}; do
+  if [ -x "$mod/install.sh" ]; then
+    (cd "$mod" && ./install.sh)
+  else
+    rm -rf "$HERDR_APP_HOME/mods/$(basename "$mod")"
+    cp -R "$mod" "$HERDR_APP_HOME/mods/$(basename "$mod")"
+    echo "copied $(basename "$mod") into the demo home"
+  fi
+done
+if [ -n "$layout" ]; then
+  name="$(basename "$layout" .json)"
+  cp "$layout" "$HERDR_APP_HOME/layouts/$name.json"
+  python3 - "$HERDR_APP_HOME/shared.json" "$name" <<'PY'
+import json, sys
+path, name = sys.argv[1], sys.argv[2]
+shared = json.load(open(path))
+shared["layout"] = name
+json.dump(shared, open(path, "w"))
+PY
+fi
+
+# 3. The demo core.
+hc server status >/dev/null
+core="$(demo_core_guard)"
+echo "demo core $core ($HC_SESSION) at $DEMO_CORE_DIR"
+user_core_report
+
+# 4. Take the launch lock, wait for the idle time, then open the window
+#    behind the front app.
+lock="$(dirname "$DEMO_ROOT")/.up.lock"
+release_lock() { [ "$(cat "$lock/pid" 2>/dev/null)" = "$$" ] && rm -rf "$lock"; return 0; }
+trap release_lock EXIT
+lock_deadline=$(($(date +%s) + ${HERDR_DEMO_WAIT:-600}))
+until mkdir "$lock" 2>/dev/null; do
+  owner="$(cat "$lock/pid" 2>/dev/null || true)"
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then rm -rf "$lock"; continue; fi
+  [ "$(date +%s)" -lt "$lock_deadline" ] || { echo "another demo holds $lock: no window" >&2; exit 4; }
+  sleep 1
+done
+echo "$$" >"$lock/pid"
+need="${HERDR_DEMO_IDLE:-20}"
+deadline=$(($(date +%s) + ${HERDR_DEMO_WAIT:-600}))
+while [ "$(idle_s)" -lt "$need" ]; do
+  [ "$(date +%s)" -lt "$deadline" ] || { echo "no ${need} s idle time before the deadline: no window" >&2; exit 4; }
+  sleep 1
+done
+before_pid="$(front_pid)"
+before_name="$(front_name)"
+echo "idle $(idle_s) s; front app: $before_name ($before_pid)"
+install_before="$(install_print)"
+echo "install before: $install_before"
+t0=$(date +%s)
+open -n -g -a "$app_bundle" \
+  --env "HERDR_APP_HOME=$HERDR_APP_HOME" --env "HC_SESSION=$HC_SESSION" \
+  --env "XDG_STATE_HOME=$XDG_STATE_HOME" --env "XDG_CONFIG_HOME=$XDG_CONFIG_HOME" \
+  --env "HERDR_TELEMETRY=0" --env "HERDR_APP_NO_UPDATE=1"
+
+# 5. Wait for the first frame.
+pid=""
+for _ in $(seq 150); do
+  pid="$(demo_app_pid)"
+  if [ -n "$pid" ] && herdr-app shot "$DEMO_ROOT/first-frame.png" >/dev/null 2>&1; then break; fi
+  sleep 0.2
+done
+[ -n "$pid" ] && echo "$pid" >"$DEMO_APP_PID_FILE"
+
+# 6. Give the focus back, then hide the demo window.
+stole="no"
+if [ "$(front_pid)" != "$before_pid" ]; then
+  stole="yes ($(front_name))"
+  [ "$(front_pid)" = "$pid" ] && herdr-app do app.hide >/dev/null 2>&1 || true
+  if [ "$(front_pid)" != "$before_pid" ]; then
+    osascript -l JavaScript -e "ObjC.import('AppKit'); \$.NSRunningApplication.runningApplicationWithProcessIdentifier($before_pid).activateWithOptions(3)" >/dev/null
+  fi
+elif [ "${HERDR_DEMO_SHOW:-0}" != "1" ] && [ -n "$pid" ]; then
+  herdr-app do app.hide >/dev/null 2>&1 || true
+fi
+after_pid="$(front_pid)"
+idle_now="$(idle_s)"
+elapsed=$(($(date +%s) - t0))
+echo "window ${pid:-none}: first frame after ${elapsed} s; focus taken: $stole; front app now: $(front_name) ($after_pid)"
+
+install_after="$(install_print)"
+if [ "$install_after" != "$install_before" ]; then
+  echo "WARNING: the Herdr install changed during the launch." >&2
+  echo "  before: $install_before" >&2
+  echo "  after:  $install_after" >&2
+  exit 9
+fi
+[ -n "$pid" ] || { echo "the demo window did not draw a frame" >&2; exit 5; }
+case "$(herdr-app status 2>/dev/null || true)" in
+  *'"frame-whatsnew"'*)
+    echo "NOTE: What's new is open. No command closes it: run down --keep, then up again." >&2 ;;
+esac
+[ "$after_pid" = "$before_pid" ] || { echo "WARNING: the focus is not back on $before_name" >&2; exit 6; }
+if [ "$idle_now" -lt "$elapsed" ]; then
+  echo "STOP: input during the open (idle ${idle_now} s < ${elapsed} s). Check the screen." >&2
+  exit 7
+fi
+release_lock
+user_core_report
