@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseBadges, badgeFor, badgeMap, badgeTip, iconPath, DEFAULT_LABEL, SETTINGS } from "./badges.js";
+import { parseBadges, badgeFor, badgeMap, badgeTip, badgeColor, iconPath, DEFAULT_LABEL, SETTINGS } from "./badges.js";
 
 const example = readFileSync(new URL("./badges.fixture.json", import.meta.url), "utf8");
 
@@ -84,4 +84,18 @@ test("the tooltip joins the text and the hint", () => {
   const config = parseBadges(example);
   assert.equal(badgeTip(config.states.get("blocked")), "blocked: The agent needs you: a yes, a login, or a decision.");
   assert.equal(badgeTip({ text: "odd", hint: "" }), "odd");
+});
+
+test("a badge color is the #rrggbb value of its theme name", () => {
+  assert.equal(badgeColor({ working: "#f1fa8c", dim: "#6272a4" }, "working"), "#f1fa8c");
+});
+
+test("a theme value with alpha, or a name the theme does not have, draws in dim", () => {
+  const theme = { selected: "#ffffff17", border: "#ffffff18", short: "#fff", dim: "#6272a4" };
+  for (const name of ["selected", "border", "short", "nope", undefined]) assert.equal(badgeColor(theme, name), "#6272a4");
+});
+
+test("with no usable dim, a badge color is a neutral grey", () => {
+  assert.equal(badgeColor({ dim: "#ffffff40" }, "nope"), "#808080");
+  assert.equal(badgeColor(undefined, "muted"), "#808080");
 });

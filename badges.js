@@ -9,6 +9,10 @@ export const FOLDER = "mods/agent-badges";
 export const SETTINGS = `${FOLDER}/settings.json`;
 export const DEFAULT_LABEL = "agent.status";
 const PLAIN_COLOR = "muted";
+const FALLBACK_COLOR = "dim";
+const LAST_RESORT = "#808080";
+// The fill appends 2 alpha digits, so a color must be #rrggbb. Some theme keys (border, hover, input, selected) hold #rrggbbaa.
+const OPAQUE = /^#[0-9a-f]{6}$/i;
 
 function text(value) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -68,4 +72,13 @@ export function badgeMap(config, terminals) {
 // The text of the tooltip of a badge.
 export function badgeTip(badge) {
   return badge.hint ? `${badge.text}: ${badge.hint}` : badge.text;
+}
+
+// The #rrggbb color of a badge in a theme. A name that the theme does not have, or whose value is not
+// #rrggbb (it has alpha), falls back to dim. The host draws the fill as this color plus 2 alpha digits.
+export function badgeColor(theme, name) {
+  for (const value of [theme?.[name], theme?.[FALLBACK_COLOR]]) {
+    if (typeof value === "string" && OPAQUE.test(value)) return value;
+  }
+  return LAST_RESORT;
 }
