@@ -37,13 +37,17 @@ Load the settings in `init`, and again after each change in the folder:
 
 ```js
 import { appHome, readTextFile, watchFolder, checking } from "herdr";
-import { parseBadges, badgeFor, badgeTip, SETTINGS, FOLDER } from "./badges.js";
+import { parseBadges, badgeFor, badgeTip, badgeColor, SETTINGS, FOLDER } from "./badges.js";
+
+// The last settings that a view loaded. A new view starts with them, so its first render shows the badges.
+let loaded = null;
 
 // init(props, cx):
-this.badges = null;
+this.badges = loaded;
 cx.spawn(async (cx) => {
   for (;;) {
-    try { this.badges = parseBadges(await readTextFile(`${appHome()}/${SETTINGS}`)); } catch { this.badges = null; }
+    try { loaded = parseBadges(await readTextFile(`${appHome()}/${SETTINGS}`)); } catch { loaded = null; }
+    this.badges = loaded;
     cx.notify();
     if (checking()) return;
     try { await watchFolder(`${appHome()}/${FOLDER}`); } catch { await cx.sleep(10000); }
@@ -57,7 +61,7 @@ Each row takes `badgeFor(this.badges, terminal.labels)`. Draw it like this, so t
 
 ```js
 badge(t, b, id) {
-  const color = t[b.color] ?? t.dim;
+  const color = badgeColor(t, b.color);
   return h_flex().id(id).flex_none().h(18).px(6).gap(3).rounded(5).bg(color + "26").items_center()
     .tooltip(badgeTip(b))
     .when(Boolean(b.icon), (el) => el.child(svg(b.icon).size(11).flex_none().text_color(color)))
@@ -65,7 +69,7 @@ badge(t, b, id) {
 }
 ```
 
-The id is `sw-badge-<row key>`. Without the agent-badges mod, `this.badges` is null and no row shows a badge.
+`badgeColor` gives a `#rrggbb` color, else `dim`: the fill adds 2 alpha digits, so a color with alpha must not reach it. The id is `sw-badge-<row key>`. Without the agent-badges mod, `this.badges` is null and no row shows a badge.
 
 ## Built from
 
