@@ -1,24 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 
-const types = new URL("./gpui-kit.d.ts", import.meta.url);
-if (!existsSync(types)) {
-  console.log("render.test.mjs: gpui-kit.d.ts is missing, so the row render tests are skipped. Run `herdr-app check` on this folder to write it.");
-}
-const skip = existsSync(types) ? false : "gpui-kit.d.ts is missing";
-
-let Switcher;
-if (!skip) {
-  const stub = new URL("./host-stub.mjs", import.meta.url).href;
-  registerHooks({
-    resolve: (specifier, context, next) =>
-      ["gpui-kit", "gpui-base", "herdr"].includes(specifier) ? { url: stub, shortCircuit: true } : next(specifier, context),
-  });
-  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-  ({ default: Switcher } = await import("./main.js"));
-}
+const stub = new URL("./host-stub.mjs", import.meta.url).href;
+registerHooks({
+  resolve: (specifier, context, next) =>
+    ["gpui-kit", "gpui-base", "herdr"].includes(specifier) ? { url: stub, shortCircuit: true } : next(specifier, context),
+});
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const { default: Switcher } = await import("./main.js");
 
 const theme = { foreground: "#e6edf3", muted: "#8c9bab", dim: "#5b667e", accent: "#9f8fef", hover: "#2a3350", popover: "#0b1020", background: "#0b1020", working: "#e5c07b", done: "#76a8ff", ansi2: "#a6bd91", blocked: "#f0705f" };
 const settings = readFileSync(new URL("./badges.fixture.json", import.meta.url), "utf8");
@@ -29,7 +20,7 @@ function terminal(address, value) {
 }
 
 async function render(text) {
-  const values = { a1: "doing", a2: "unknown-state", a3: null };
+  const values = { a1: "build", a2: "unknown-state", a3: null };
   globalThis.HERDR = {
     theme,
     settings: text,
@@ -66,27 +57,27 @@ function badges(node, found = new Map()) {
   return found;
 }
 
-test("a row with a named label value shows its badge: icon, color, text and tooltip", { skip }, async () => {
+test("a row with a named label value shows its badge: icon, color, text and tooltip", async () => {
   const shown = badges(await render(settings));
   assert.deepEqual(shown.get("a:a1"), {
     icon: "mods/agent-badges/icons/git-branch.svg",
     color: theme.working,
-    text: "doing",
-    tooltip: "doing: The lead builds the change.",
+    text: "build",
+    tooltip: "build: The agent writes the change.",
   });
 });
 
-test("a label value that the settings do not name shows a plain badge", { skip }, async () => {
+test("a label value that the settings do not name shows a plain badge", async () => {
   const shown = badges(await render(settings));
   assert.deepEqual(shown.get("a:a2"), { icon: null, color: theme.muted, text: "unknown-state", tooltip: "unknown-state" });
 });
 
-test("a row with no label and a tab row show no badge", { skip }, async () => {
+test("a row with no label and a tab row show no badge", async () => {
   const shown = badges(await render(settings));
   assert.deepEqual([...shown.keys()].sort(), ["a:a1", "a:a2"]);
 });
 
-test("without the agent-badges settings no row shows a badge", { skip }, async () => {
+test("without the agent-badges settings no row shows a badge", async () => {
   assert.equal(badges(await render(null)).size, 0);
   assert.equal(badges(await render("not json")).size, 0);
 });
