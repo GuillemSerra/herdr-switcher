@@ -73,7 +73,7 @@ The id is `sw-badge-<row key>`. Without the agent-badges mod, `this.badges` is n
 - `match.js`: `score` and `rank`. No Herdr imports. `match.test.mjs` tests them with `node --test`.
 - `badges.js`: the reader of the contract, with `badges.test.mjs` and `badges.fixture.json`.
 - `main.js`: `rowsNow()`, the `Switcher` view and `act()`.
-- `host-stub.mjs` and `render.test.mjs`: a render test of the badge on a row. The stub reads `gpui-kit.d.ts` and rejects an element method that the file does not list. The test skips with a message when the file is missing.
+- `host-stub.mjs` and `render.test.mjs`: a render test of the badge on a row. The stub reads `gpui-kit.d.ts` and rejects an element method that the file does not list. Without the file, only that method check is off, and the render tests still run.
 - `install.sh`: copies `mod.json`, `main.js`, `match.js` and `badges.js` into the mod folder, after `herdr-app check` passes on a temp copy.
 
 ## Not in scope

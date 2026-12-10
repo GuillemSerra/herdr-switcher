@@ -32,7 +32,7 @@
 - **Back with one chord**: with an empty query, Cmd-K Enter shows the session that you saw before.
 - **Rows in sidebar order**: one row for each agent, and one row for a tab with no agent.
 - **A badge on each row**, from the label of the terminal, when you install [herdr-agent-badges](https://github.com/GuillemSerra/herdr-agent-badges).
-- **No setup**: the mod has no settings file, runs no program, and reaches no network.
+- **No settings**: the mod has no settings file, runs no program, and reaches no network. You add one key to `keys.json`.
 
 ## Install
 

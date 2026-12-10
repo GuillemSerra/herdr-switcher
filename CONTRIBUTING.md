@@ -10,7 +10,7 @@ Run the tests:
 node --test
 ```
 
-`render.test.mjs` needs `gpui-kit.d.ts`, the element API of your Herdr. Run `herdr-app check .` in this folder to write it. Without the file, the test skips and says so. CI has no Herdr app, so CI skips it.
+`render.test.mjs` needs `gpui-kit.d.ts`, the element API of your Herdr. Run `herdr-app check .` in this folder to write it. Without the file, the stub turns off the element method check and says so. The render tests still run. CI runs them that way.
 
 Make the images again. The command needs no Herdr and no network. Read `scripts/demo/` for what it needs.
 

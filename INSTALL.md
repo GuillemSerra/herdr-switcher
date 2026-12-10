@@ -32,7 +32,7 @@ Read `HOME_DIR/keys.json`. Look at the `"global"` block:
 
 - It has `"cmd-k": "mod.open:switcher"`: go to step 4.
 - It has `cmd-k` with another command: tell the person which command it is. Ask which key the switcher must use. Do not replace the line.
-- It has no `cmd-k`: ask the person if you may add `"cmd-k": "mod.open:switcher"`. If they say yes, add that one line and keep the rest of the file.
+- It has no `cmd-k`: ask the person for a yes before you add `"cmd-k": "mod.open:switcher"`. After the yes, add that one line and keep the rest of the file.
 
 ## 4. Check the mod
 
