@@ -70,7 +70,9 @@ class Scene:
 OPEN = "do mod.open --name switcher"
 CLOSE = "do switcher.close"
 GO = "do switcher.go"
-HOME = ("?" + CLOSE, "do tab.select --id tb-shop-api-1", "quiet")
+# A hidden window shows "Loading..." under Spaces until the selected space changes and an agent gets the focus.
+HOME = ("?" + CLOSE, "do space.select --index 2", "wait 1", "do space.select --index 1", "wait 1",
+        "do tab.select --id tb-shop-api-1", OPEN, "do switcher.query:refunds", GO, "wait 1", "quiet")
 POPUP = (110, 24, 680, 334)  # The popup of the switcher, with a margin.
 
 

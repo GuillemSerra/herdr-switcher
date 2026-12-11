@@ -14,10 +14,15 @@
                 "agent.status": "build"
               },
               "lines": [
-                "Task: send a refund webhook when an order is refunded.",
-                "Read src/orders/refund.ts and the webhook queue."
+                "Task: send a refund hook.",
+                "Read src/orders/refund.ts"
               ]
-            },
+            }
+          ]
+        },
+        {
+          "name": "SHOP-142 tests",
+          "agents": [
             {
               "name": "refund-tests",
               "title": "SHOP-142 refund tests",
@@ -26,7 +31,7 @@
                 "agent.status": "review"
               },
               "lines": [
-                "Task: add the tests for the refund webhook."
+                "Task: test the refund hook."
               ]
             }
           ]
@@ -42,8 +47,8 @@
                 "agent.status": "blocked"
               },
               "lines": [
-                "Task: limit the public API to 100 calls a minute.",
-                "Question: may I change the gateway config?"
+                "Task: limit API calls.",
+                "May I edit gateway.yml?"
               ]
             }
           ]
@@ -64,9 +69,14 @@
                 "agent.status": "done"
               },
               "lines": [
-                "Task: open the cart in a side drawer."
+                "Task: cart in a drawer."
               ]
-            },
+            }
+          ]
+        },
+        {
+          "name": "SHOP-145 checkout",
+          "agents": [
             {
               "name": "checkout",
               "title": "SHOP-145 checkout copy",
@@ -75,7 +85,7 @@
                 "agent.status": "plan"
               },
               "lines": [
-                "Task: rewrite the checkout error messages."
+                "Task: fix checkout errors."
               ]
             }
           ]
@@ -96,9 +106,14 @@
                 "agent.status": "build"
               },
               "lines": [
-                "Task: warm the product cache after each deploy."
+                "Task: warm the cache."
               ]
-            },
+            }
+          ]
+        },
+        {
+          "name": "SHOP-146 backups",
+          "agents": [
             {
               "name": "backups",
               "title": "SHOP-146 nightly backups",
@@ -107,7 +122,7 @@
                 "agent.status": "triage"
               },
               "lines": [
-                "Task: check the nightly database backups."
+                "Task: check the backups."
               ]
             }
           ]

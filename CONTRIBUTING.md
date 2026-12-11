@@ -12,7 +12,7 @@ node --test
 
 `render.test.mjs` needs `gpui-kit.d.ts`, the element API of your Herdr. Run `herdr-app check .` in this folder to write it. Without the file, the stub turns off the element method check and says so. The render tests still run. CI runs them that way.
 
-Make the images again. The command needs no Herdr and no network. Read `scripts/demo/` for what it needs.
+Make the images again with `uv run --no-project --with fonttools python3 scripts/demo/render.py`, then `scripts/demo/brand.py`. The command starts a second Herdr window with fictional data, so it needs macOS, `Herdr.app`, `herdr-app`, `hc`, `ffmpeg` and `rsvg-convert`. Before it opens the window, `up` waits for 20 s with no keyboard or mouse input, and it stops at the first input. The only network call is the `update-guard` check of the Herdr release feed. Read `scripts/demo/` for the details.
 
 | File | What it does |
 | --- | --- |
