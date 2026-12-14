@@ -5,7 +5,7 @@ This page has the details that the README leaves out.
 ## The list
 
 - One row for each agent. A tab with no agent gets one row of its own.
-- The rows follow the order of the spaces, then of the tabs in each space. With the sort "Grouped by space", this is the order of the sidebar.
+- The rows follow the order of the spaces, then of the tabs in each space. With the sort "Grouped by space", this is the order of the sidebar, but the sidebar shows pinned agents first.
 - With an empty query, the previous session is selected. With no previous session, the row of the tab you see is selected.
 - With a query, the best match is selected. Rows with the same score keep that order.
 - The space name is in the main text color. The tab name is muted. Matched letters use the accent color. The row you see is semibold.
