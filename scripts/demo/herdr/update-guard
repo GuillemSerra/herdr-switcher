@@ -22,7 +22,11 @@ app_bundle="${app_bin%/Contents/MacOS/*}"
 on_disk="$("$app_bin" --version | awk '{print $NF}')"
 released="$(curl -fsS --max-time 10 -A herdr-demo "$feed/app/latest.json" 2>/dev/null |
   python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])' 2>/dev/null || true)"
-staged="$(ls -A "$(dirname "$app_bundle")" | rg -i '^\.?herdr\.app.+|^\.herdr' | tr '\n' ' ' || true)"
+# A shell glob, not a program, so the check cannot pass because a tool is missing.
+staged=""
+shopt -s nullglob nocaseglob
+for f in "$(dirname "$app_bundle")"/herdr.app?* "$(dirname "$app_bundle")"/.herdr*; do staged+="${f##*/} "; done
+shopt -u nullglob nocaseglob
 
 refuse() {
   echo "update guard: REFUSED: $1" >&2
