@@ -14,6 +14,7 @@ esac
 DEMO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 DEMO_ROOT="${HERDR_DEMO_ROOT:-/tmp/herdr-demo}/$DEMO_NAME"
 USER_CORE_JSON="$HOME/.local/state/herdr-core/default/core.json"
+USER_CORE_SOCK="$HOME/.local/state/herdr-core/default/default.sock"
 
 # The person's terminal hands its own core socket and address to children.
 # The demo must not inherit them.
@@ -52,9 +53,15 @@ demo_core_guard() {
 
 # One line about the person's default core: its id, its pid, its live
 # terminals and the size of `hc ls --json`. up and down print it, so that
-# you can compare before and after. It only reads.
+# you can compare before and after. It only reads: `hc server status` starts
+# a core that does not run, so it asks hc only when a process listens on the
+# socket of that core.
 user_core_report() {
   local status ls
+  if ! lsof -t -U -a "$USER_CORE_SOCK" >/dev/null 2>&1; then
+    echo "user core: not running"
+    return 0
+  fi
   status="$(env -u HC_SESSION -u XDG_STATE_HOME -u XDG_CONFIG_HOME -u HC_SOCKET hc server status --json 2>/dev/null)"
   ls="$(env -u HC_SESSION -u XDG_STATE_HOME -u XDG_CONFIG_HOME -u HC_SOCKET hc ls --json 2>/dev/null)"
   printf 'user core %s pid %s: %s live, hc ls --json %s bytes\n' \
