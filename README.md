@@ -75,7 +75,7 @@ To update, pull this repo and run `./install.sh` again. To remove, delete `~/.co
 
 Press <kbd>⌘</kbd> <kbd>K</kbd> and type part of a name. The query matches the space name, the tab name and the pane name. Case does not matter. `sa142` finds `shop-api-142`.
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/match.png"><img alt="The query sa 142 finds the 2 rows of the space shop-api and the tab SHOP-142. The query 142 sa finds the same 2 rows. Each matched letter shows in the accent color." src="docs/media/match.gif" width="760"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/match.png"><img alt="The query sa 142 finds the 2 rows of the space shop-api with the tabs SHOP-142 refunds and SHOP-142 tests. The query 142 sa finds the same 2 rows. Each matched letter shows in the accent color." src="docs/media/match.gif" width="760"></picture></p>
 
 ## Go back
 
