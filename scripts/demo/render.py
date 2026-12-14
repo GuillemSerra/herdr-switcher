@@ -243,4 +243,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-# signed-by: media-switcher | 2026-12-10 | claude-sonnet-5-5
