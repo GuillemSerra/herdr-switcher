@@ -52,8 +52,8 @@ demo_core_guard() {
 }
 
 # One line about the person's default core: its id, its pid, its live
-# terminals and the size of `hc ls --json`. up and down print it, so that
-# you can compare before and after. It only reads: `hc server status` starts
+# terminals and the size of `hc ls --json`. up prints it at its start and
+# at its end, so that you can compare before and after. It only reads: `hc server status` starts
 # a core that does not run, so it asks hc only when a process listens on the
 # socket of that core.
 user_core_report() {
