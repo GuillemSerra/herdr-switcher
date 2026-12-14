@@ -31,3 +31,4 @@ uv run --no-project --with fonttools python3 scripts/demo/brand.py
 | `RECIPE.md` | The brief to build this mod again from an empty folder. |
 | `docs/` | The brand kit, the media and the [reference](docs/reference.md). |
 | `scripts/demo/` | The script that draws every image, and its fictional data. |
+| `LICENSE` | The MIT license. |

@@ -125,3 +125,7 @@ This mod runs no program and reaches no network. [SECURITY.md](SECURITY.md) list
 To run the tests or make the images again, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <sub>Draw the images again with `uv run --no-project --with fonttools python3 scripts/demo/render.py --badges ../herdr-agent-badges`, then `uv run --no-project --with fonttools python3 scripts/demo/brand.py`. They use a demo Herdr window with fictional data. [CONTRIBUTING.md](CONTRIBUTING.md) lists what they need.</sub>
+
+## License
+
+MIT. See [LICENSE](LICENSE). The demo fonts in `docs/demo/fonts/` keep their own licenses.
