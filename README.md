@@ -30,7 +30,7 @@
 
 - **Fuzzy words in any order**: `lead 142` and `142 lead` find the same row. A word matches when its letters appear in the name in the same order.
 - **Back with one chord**: with an empty query, Cmd-K Enter shows the session that you saw before.
-- **Rows in sidebar order**: one row for each agent, and one row for a tab with no agent.
+- **Rows in space and tab order**: one row for each agent, and one row for a tab with no agent.
 - **A badge on each row**, from the label of the terminal, when you install [herdr-agent-badges](https://github.com/GuillemSerra/herdr-agent-badges).
 - **No settings**: the mod has no settings file, runs no program, and reaches no network. You add one key to `keys.json`.
 
@@ -111,7 +111,7 @@ flowchart LR
   C -->|Enter| E["agent.focus or tab.select"]
 ```
 
-The popup reads the open window each time it draws, so a status change shows at once. `match.js` ranks the rows and has no Herdr code. `badges.js` reads the settings of the agent-badges mod and watches its folder. The [reference](docs/reference.md) has the details.
+The popup reads the open window each time it draws, so a status change shows at once. `match.js` ranks the rows and has no Herdr code. `main.js` reads the settings of the agent-badges mod with `badges.js`, and it reads them again when the folder changes. The [reference](docs/reference.md) has the details.
 
 ## Privacy and safety
 
@@ -124,4 +124,4 @@ This mod runs no program and reaches no network. [SECURITY.md](SECURITY.md) list
 
 To run the tests or make the images again, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-<sub>Draw the images again with `uv run --no-project --with fonttools python3 scripts/demo/render.py`, then `scripts/demo/brand.py`. They use a demo Herdr window with fictional data.</sub>
+<sub>Draw the images again with `uv run --no-project --with fonttools python3 scripts/demo/render.py --badges ../herdr-agent-badges`, then `uv run --no-project --with fonttools python3 scripts/demo/brand.py`. They use a demo Herdr window with fictional data. [CONTRIBUTING.md](CONTRIBUTING.md) lists what they need.</sub>
