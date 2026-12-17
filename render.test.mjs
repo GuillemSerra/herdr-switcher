@@ -93,6 +93,28 @@ test("a color of the theme with alpha gives a badge in dim, not a crash", async 
   assert.equal(shown.get("a:a1").color, theme.dim);
 });
 
+test("an agent in a tab that nobody named shows its session title; a named tab keeps its name", async () => {
+  const { view, loaded } = open(settings);
+  await loaded;
+  const [unnamed, named] = HERDR.spaces[0].tabs;
+  Object.assign(unnamed, { name: "1", named: false });
+  Object.assign(named, { name: "SHOP-141", named: true });
+  HERDR.agents[0].title = "✳ Refund webhook";
+  HERDR.agents[1].title = "Ignored title";
+  const shown = texts(view.render({ notify() {} }).__node).join("|");
+  assert.match(shown, /shop-api\| Refund webhook/);
+  assert.match(shown, /shop-api\| SHOP-141/);
+  assert.doesNotMatch(shown, /Ignored title|✳/);
+});
+
+test("an agent in a tab that nobody named and with no title shows the tab's position", async () => {
+  const { view, loaded } = open(settings);
+  await loaded;
+  Object.assign(HERDR.spaces[0].tabs[0], { name: "1", named: false });
+  HERDR.agents[0].title = "";
+  assert.match(texts(view.render({ notify() {} }).__node).join("|"), /shop-api\| 1(\||$)/);
+});
+
 test("a new view shows the badges in its first render", async () => {
   await render(settings);
   const { view, loaded } = open(settings);

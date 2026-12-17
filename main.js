@@ -18,6 +18,9 @@ function remember(key) {
   localStorage.setItem("recent", JSON.stringify([key, ...recent().filter((k) => k !== key)].slice(0, RECENT)));
 }
 
+// A session title starts with the agent's status glyphs (a spinner, ✳): drop them so they do not count for the match.
+const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+
 function rowsNow(config) {
   const terms = new Map(terminals().map((x) => [x.address, x]));
   const byTab = new Map();
@@ -32,9 +35,11 @@ function rowsNow(config) {
       }
       for (const a of mine) {
         const term = terms.get(a.address);
+        // A tab that nobody named is called by its position ("2"), so the session title names the row.
+        const label = tab.named ? tab.name : clean(a.title) || tab.name;
         rows.push({
           key: `a:${a.address}`,
-          text: `${space.name} ${tab.name}${a.pane_name ? ` ${a.pane_name}` : ""}`,
+          text: `${space.name} ${label}${a.pane_name ? ` ${a.pane_name}` : ""}`,
           split: space.name.length,
           status: a.status,
           badge: badgeFor(config, term?.labels),
